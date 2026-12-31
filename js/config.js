@@ -5,7 +5,7 @@ function createDefaultState() {
     settings: {
       title: "🎾 Liguilla de Tenis",
       pin: "1234",
-      firebaseUrl: "" // Ej: https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app
+      firebaseUrl: "https://liguillatenis-default-rtdb.europe-west1.firebasedatabase.app/"
     },
     players: [],
     matches: []
