@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Liguilla de Tenis</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div>
+        <h1 id="league-title">🎾 Liguilla de Tenis</h1>
+        <p class="subtitle" id="league-subtitle">Clasificación y resultados en vivo</p>
+      </div>
+      <div class="topbar-actions">
+        <span id="sync-badge" class="badge badge-local" title="Estado de sincronización">Local</span>
+        <button id="btn-admin-toggle" class="btn btn-outline">🔒 Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Pestañas de navegación -->
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="standings">🏆 Clasificación</button>
+      <button class="tab-btn" data-tab="schedule">📅 Calendario</button>
+      <button class="tab-btn admin-only hidden" data-tab="players">👥 Jugadores</button>
+      <button class="tab-btn admin-only hidden" data-tab="settings">⚙️ Ajustes</button>
+    </nav>
+
+    <!-- Sección: Clasificación -->
+    <section id="tab-standings" class="tab-panel active">
+      <div class="card">
+        <div class="card-header">
+          <h2>Tabla de Clasificación</h2>
+          <button id="btn-copy-wa" class="btn btn-primary">📋 Copiar para WhatsApp</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th class="left">Jugador</th>
+                <th>PJ</th>
+                <th>PG</th>
+                <th>PP</th>
+                <th>Sets</th>
+                <th>Juegos</th>
+                <th>Pts</th>
+              </tr>
+            </thead>
+            <tbody id="standings-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sección: Calendario -->
+    <section id="tab-schedule" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <h2>Jornadas Semanales</h2>
+          <div class="admin-only hidden">
+            <button id="btn-generate-schedule" class="btn btn-primary">⚡ Generar Calendario</button>
+          </div>
+        </div>
+        <div id="schedule-container"></div>
+      </div>
+    </section>
+
+    <!-- Sección: Jugadores (Solo Admin) -->
+    <section id="tab-players" class="tab-panel admin-only hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2>Gestión de Jugadores</h2>
+          <button id="btn-load-sample" class="btn btn-outline">Cargar ejemplo (6)</button>
+        </div>
+        <form id="form-add-player" class="inline-form">
+          <input type="text" id="input-player-name" placeholder="Nombre del jugador..." required />
+          <button type="submit" class="btn btn-primary">Añadir</button>
+        </form>
+        <ul id="players-list" class="players-list"></ul>
+      </div>
+    </section>
+
+    <!-- Sección: Ajustes (Solo Admin) -->
+    <section id="tab-settings" class="tab-panel admin-only hidden">
+      <div class="card">
+        <h2>Ajustes de la Liguilla</h2>
+        <form id="form-settings" class="settings-form">
+          <label>
+            Nombre de la liguilla
+            <input type="text" id="setting-title" />
+          </label>
+          <label>
+            PIN de Administrador
+            <input type="text" id="setting-pin" maxlength="8" />
+          </label>
+          <label>
+            URL de Firebase Realtime Database (opcional, para sincronizar en la nube)
+            <input type="url" id="setting-firebase-url" placeholder="https://tu-proyecto-default-rtdb.europe-west1.firebasedatabase.app" />
+          </label>
+          <button type="submit" class="btn btn-primary">Guardar Ajustes</button>
+        </form>
+
+        <hr class="divider" />
+        <h3>Copia de seguridad manual (JSON)</h3>
+        <div class="backup-actions">
+          <button id="btn-export-json" class="btn btn-outline">Exportar JSON</button>
+          <label class="btn btn-outline">
+            Importar JSON
+            <input type="file" id="input-import-json" accept=".json" hidden />
+          </label>
+          <button id="btn-reset-all" class="btn btn-danger">Borrar todo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal: PIN de Administrador -->
+  <div id="modal-pin" class="modal hidden">
+    <div class="modal-content">
+      <h3>Acceso Administrador</h3>
+      <p class="muted">Introduce el PIN para editar jugadores y resultados.</p>
+      <form id="form-pin">
+        <input type="password" id="input-pin" placeholder="PIN (por defecto 1234)" required />
+        <p id="pin-error" class="error-text hidden">PIN incorrecto</p>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" id="btn-pin-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Anotar Resultado -->
+  <div id="modal-result" class="modal hidden">
+    <div class="modal-content">
+      <h3 id="result-modal-title">Anotar Resultado</h3>
+      <form id="form-result">
+        <input type="hidden" id="result-match-id" />
+        <div class="sets-grid">
+          <div class="set-header"></div>
+          <div class="set-header" id="result-p1-name">Jugador 1</div>
+          <div class="set-header" id="result-p2-name">Jugador 2</div>
+
+          <span>Set 1</span>
+          <input type="number" id="s1-p1" min="0" max="7" required />
+          <input type="number" id="s1-p2" min="0" max="7" required />
+
+          <span>Set 2</span>
+          <input type="number" id="s2-p1" min="0" max="7" required />
+          <input type="number" id="s2-p2" min="0" max="7" required />
+
+          <span>Set 3 <small>(opc.)</small></span>
+          <input type="number" id="s3-p1" min="0" max="15" />
+          <input type="number" id="s3-p2" min="0" max="15" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-danger hidden" id="btn-clear-result">Quitar</button>
+          <button type="button" class="btn btn-outline" id="btn-result-cancel">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Scripts en orden de dependencia -->
+  <script src="js/config.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
