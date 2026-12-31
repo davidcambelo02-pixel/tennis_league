@@ -79,7 +79,7 @@ function bindEvents() {
   document.getElementById("form-pin").addEventListener("submit", e => {
     e.preventDefault();
     const entered = document.getElementById("input-pin").value.trim();
-    if (entered === (state.settings.pin || "1234")) {
+    if (entered === String(state.settings.pin ?? "1234").trim()) {
       isAdmin = true;
       document.getElementById("modal-pin").classList.add("hidden");
       renderAll();
@@ -212,7 +212,7 @@ async function init() {
     try {
       const cloud = await fetchCloudState(state.settings.firebaseUrl);
       if (cloud) {
-        state = cloud;
+        state = { ...createDefaultState(), ...cloud };
         saveLocalState(state);
       }
     } catch (e) {
