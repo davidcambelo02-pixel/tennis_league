@@ -1,5 +1,6 @@
 let state = loadLocalState();
 let isAdmin = false;
+let countdownInterval = null;
 
 async function syncAndSave() {
   saveLocalState(state);
@@ -16,11 +17,26 @@ async function syncAndSave() {
 function renderAll() {
   renderHeader(state, isAdmin);
   renderStandings(state);
-  renderSchedule(state, isAdmin, openResultModal);
+  renderSchedule(state, isAdmin, openResultModal, addMatchComment);
+  updateCountdownBanner(state);
   if (isAdmin) {
     renderPlayers(state, deletePlayer);
     renderSettingsForm(state);
   }
+}
+
+function startCountdownLoop() {
+  if (countdownInterval) clearInterval(countdownInterval);
+  let lastRound = getCurrentRound(state);
+  countdownInterval = setInterval(() => {
+    const nowRound = getCurrentRound(state);
+    if (nowRound !== lastRound) {
+      lastRound = nowRound;
+      renderAll();
+    } else {
+      updateCountdownBanner(state);
+    }
+  }, 1000);
 }
 
 function switchTab(tabName) {
@@ -30,6 +46,23 @@ function switchTab(tabName) {
 
 function deletePlayer(id) {
   state.players = state.players.filter(p => p.id !== id);
+  syncAndSave();
+}
+
+function addMatchComment(matchId, author, text) {
+  const match = state.matches.find(m => m.id === matchId);
+  if (!match) return;
+  if (!Array.isArray(match.comments)) match.comments = [];
+
+  const now = new Date();
+  const dateStr = now.toLocaleDateString("es-ES", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
+
+  match.comments.push({ author, text, date: dateStr });
   syncAndSave();
 }
 
@@ -107,7 +140,7 @@ function bindEvents() {
     syncAndSave();
   });
 
-  // Generar calendario
+  // Generar calendario (ida y vuelta)
   document.getElementById("btn-generate-schedule").addEventListener("click", () => {
     if (state.players.length < 2) {
       alert("Necesitas al menos 2 jugadores.");
@@ -115,6 +148,9 @@ function bindEvents() {
     }
     if (state.matches.length && !confirm("Esto reemplazará el calendario y resultados actuales. ¿Continuar?")) return;
     state.matches = generateRoundRobinMatches(state.players);
+    if (!state.settings.startDate) {
+      state.settings.startDate = getTodayIsoDate();
+    }
     syncAndSave();
   });
 
@@ -155,8 +191,9 @@ function bindEvents() {
   // Ajustes
   document.getElementById("form-settings").addEventListener("submit", e => {
     e.preventDefault();
-    state.settings.title = document.getElementById("setting-title").value.trim() || "🎾 Liguilla de Tenis";
+    state.settings.title = document.getElementById("setting-title").value.trim() || "Liguilla de Tenis";
     state.settings.pin = document.getElementById("setting-pin").value.trim() || "1234";
+    state.settings.startDate = document.getElementById("setting-start-date").value || getTodayIsoDate();
     state.settings.firebaseUrl = document.getElementById("setting-firebase-url").value.trim();
     syncAndSave();
     alert("Ajustes guardados.");
@@ -166,7 +203,13 @@ function bindEvents() {
   document.getElementById("btn-copy-wa").addEventListener("click", () => {
     const rows = calculateStandings(state);
     if (!rows.length) return;
-    const lines = [`*${state.settings.title} - Clasificación*`, ""];
+    const totalRounds = getTotalRounds(state);
+    const currentRound = getCurrentRound(state);
+    const header = totalRounds
+      ? `*${state.settings.title} — Jornada ${currentRound}/${totalRounds}*`
+      : `*${state.settings.title} — Clasificación*`;
+
+    const lines = [header, ""];
     rows.forEach((r, i) => {
       lines.push(`${i + 1}. *${r.name}* — ${r.pts} pts (${r.pg}G-${r.pp}P | Sets ${r.setsWon}-${r.setsLost})`);
     });
@@ -189,7 +232,7 @@ function bindEvents() {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        state = JSON.parse(reader.result);
+        state = { ...createDefaultState(), ...JSON.parse(reader.result) };
         syncAndSave();
         alert("Datos importados correctamente.");
       } catch {
@@ -220,6 +263,7 @@ async function init() {
     }
   }
   renderAll();
+  startCountdownLoop();
 }
 
 init();
