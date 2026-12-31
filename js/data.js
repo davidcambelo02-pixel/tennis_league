@@ -50,10 +50,6 @@ function getTotalRounds(state) {
   return Math.max(...state.matches.map(m => m.round));
 }
 
-/**
- * Calcula qué domingo a las 00:00 (hora local) se abrió la Jornada 1.
- * Si no hay fecha de inicio configurada, usa el domingo inmediatamente anterior o hoy si es domingo.
- */
 function getLeagueStartSunday(state) {
   if (state.settings && state.settings.startDate) {
     const [y, m, d] = state.settings.startDate.split("-").map(Number);
@@ -61,13 +57,10 @@ function getLeagueStartSunday(state) {
   }
   const now = new Date();
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-  start.setDate(start.getDate() - start.getDay()); // Domingo 00:00 actual
+  start.setDate(start.getDate() - start.getDay());
   return start;
 }
 
-/**
- * Calcula la jornada actual (1..totalRounds) en función de los domingos a las 00:00 transcurridos.
- */
 function getCurrentRound(state) {
   const totalRounds = getTotalRounds(state);
   if (totalRounds === 0) return 0;
@@ -81,9 +74,6 @@ function getCurrentRound(state) {
   return Math.min(totalRounds, Math.max(1, weeksPassed + 1));
 }
 
-/**
- * Devuelve la fecha exacta del próximo domingo a las 00:00 en que se publicará la siguiente jornada.
- */
 function getNextReleaseDate(state) {
   const totalRounds = getTotalRounds(state);
   const currentRound = getCurrentRound(state);
@@ -106,10 +96,15 @@ function getTodayIsoDate() {
   return `${y}-${m}-${d}`;
 }
 
+function getPlayerById(state, id) {
+  if (!id) return null;
+  return state.players.find(p => p.id === id) || null;
+}
+
 function getPlayerName(state, id) {
   if (!id) return "Descansa";
-  const found = state.players.find(p => p.id === id);
-  return found ? found.name : "Jugador";
+  const found = getPlayerById(state, id);
+  return found ? (found.name || found.fullName || "Jugador") : "Jugador";
 }
 
 function computeMatchSummary(sets) {
@@ -122,6 +117,25 @@ function computeMatchSummary(sets) {
   }
   const winner = s1 > s2 ? 1 : (s2 > s1 ? 2 : 0);
   return { s1, s2, g1, g2, winner };
+}
+
+/**
+ * Devuelve la racha de los últimos `limit` partidos jugados de un jugador (ej: ["W", "L", "W"]).
+ */
+function getPlayerStreak(state, playerId, limit = 5) {
+  const played = (state.matches || [])
+    .filter(m => m.p1 && m.p2 && m.sets && m.sets.length && (m.p1 === playerId || m.p2 === playerId))
+    .sort((a, b) => a.round - b.round);
+
+  const results = [];
+  for (const m of played) {
+    const { winner } = computeMatchSummary(m.sets);
+    if (winner === 0) continue;
+    const isP1 = m.p1 === playerId;
+    const won = (isP1 && winner === 1) || (!isP1 && winner === 2);
+    results.push({ result: won ? "W" : "L", round: m.round });
+  }
+  return results.slice(-limit);
 }
 
 function calculateStandings(state) {

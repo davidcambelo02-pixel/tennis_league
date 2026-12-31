@@ -16,6 +16,8 @@
   --md-muted: #556159;
   --md-outline: #d2dcd5;
   --md-danger: #ba1a1a;
+  --md-win: #1e8e3e;
+  --md-loss: #c5221f;
   --md-radius-lg: 20px;
   --md-radius-md: 14px;
   --md-radius-pill: 999px;
@@ -166,13 +168,18 @@ body {
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .card h2 {
   margin: 0;
   font-size: 1.18rem;
   font-weight: 700;
+}
+
+.tip-text {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
 }
 
 .chip-info {
@@ -272,6 +279,27 @@ body {
 .btn-sm {
   padding: 6px 12px;
   font-size: 0.8rem;
+}
+
+/* Botón inline para abrir ficha de jugador */
+.player-link {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--md-text);
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.15s ease;
+}
+
+.player-link:hover,
+.player-link:focus-visible {
+  color: var(--md-primary);
+  text-decoration: underline;
+  outline: none;
 }
 
 /* Tabla de clasificación */
@@ -384,7 +412,7 @@ tbody tr:hover { background: #f8fbf9; }
   font-size: 0.88rem;
 }
 
-/* Desplegable de comentarios (limpio por defecto) */
+/* Desplegable de comentarios */
 .comments-details {
   margin-top: 10px;
   border-top: 1px solid var(--md-surface-variant);
@@ -443,34 +471,55 @@ tbody tr:hover { background: #f8fbf9; }
   background: var(--md-surface);
 }
 
-@media (max-width: 560px) {
-  .comment-form {
-    grid-template-columns: 1fr;
-  }
+/* Formulario de jugador en Admin */
+.player-form {
+  display: grid;
+  gap: 12px;
 }
 
-/* Formularios y listas */
-.inline-form {
+.player-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+.player-form-grid label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--md-text);
+}
+
+.player-form-grid .full-span {
+  grid-column: 1 / -1;
+}
+
+.player-form-actions {
   display: flex;
+  justify-content: flex-end;
   gap: 8px;
-  margin-bottom: 14px;
 }
 
-.inline-form input,
+.player-form input,
+.player-form select,
+.player-form textarea,
 .settings-form input,
 .sets-grid input,
 #input-pin {
-  padding: 10px 14px;
+  padding: 10px 12px;
   border: 1px solid var(--md-outline);
   border-radius: 12px;
   font-size: 0.92rem;
+  font-family: inherit;
   background: var(--md-surface);
   outline: none;
   transition: border-color 0.16s ease;
 }
 
-.inline-form input { flex: 1; }
-.inline-form input:focus,
+.player-form input:focus,
+.player-form select:focus,
+.player-form textarea:focus,
 .settings-form input:focus,
 .sets-grid input:focus,
 #input-pin:focus {
@@ -487,9 +536,142 @@ tbody tr:hover { background: #f8fbf9; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px 12px;
+  gap: 12px;
+  padding: 12px 8px;
   border-bottom: 1px solid var(--md-surface-variant);
 }
+
+.player-list-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.player-list-sub {
+  font-size: 0.8rem;
+  color: var(--md-muted);
+}
+
+.player-list-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Ficha de jugador (Modal) */
+.profile-card {
+  max-width: 430px;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.profile-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #146c3e 0%, #0e522f 100%);
+  color: var(--md-accent);
+  font-size: 1.5rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.profile-titles h3 {
+  margin: 0;
+  font-size: 1.32rem;
+  font-weight: 800;
+  color: var(--md-text);
+}
+
+.profile-fullname {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  color: var(--md-muted);
+  font-weight: 500;
+}
+
+.profile-desc {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  background: var(--md-surface-variant);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: var(--md-text);
+}
+
+.profile-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.profile-meta-box {
+  border: 1px solid var(--md-outline);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.profile-meta-label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--md-muted);
+  font-weight: 700;
+}
+
+.profile-section {
+  margin-bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.profile-attrs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.attr-chip {
+  padding: 6px 12px;
+  border-radius: var(--md-radius-pill);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.profile-streak {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.streak-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #fff;
+}
+
+.streak-w { background: var(--md-win); }
+.streak-l { background: var(--md-loss); }
 
 .settings-form {
   display: grid;
@@ -534,7 +716,9 @@ tbody tr:hover { background: #f8fbf9; }
   border-radius: var(--md-radius-lg);
   padding: 22px;
   width: 100%;
-  max-width: 400px;
+  max-width: 420px;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .modal-content h3 { margin: 0 0 6px; }
@@ -569,3 +753,12 @@ tbody tr:hover { background: #f8fbf9; }
 .muted { color: var(--md-muted); font-size: 0.86rem; margin: 4px 0 0; }
 .error-text { color: var(--md-danger); font-size: 0.84rem; margin: 6px 0 0; }
 .hidden { display: none !important; }
+
+@media (max-width: 560px) {
+  .comment-form {
+    grid-template-columns: 1fr;
+  }
+  .player-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

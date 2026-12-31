@@ -16,11 +16,11 @@ async function syncAndSave() {
 
 function renderAll() {
   renderHeader(state, isAdmin);
-  renderStandings(state);
-  renderSchedule(state, isAdmin, openResultModal, addMatchComment);
+  renderStandings(state, openPlayerProfile);
+  renderSchedule(state, isAdmin, openResultModal, addMatchComment, openPlayerProfile);
   updateCountdownBanner(state);
   if (isAdmin) {
-    renderPlayers(state, deletePlayer);
+    renderPlayers(state, startEditPlayer, deletePlayer, openPlayerProfile);
     renderSettingsForm(state);
   }
 }
@@ -44,8 +44,44 @@ function switchTab(tabName) {
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
 }
 
+function openPlayerProfile(playerId) {
+  renderPlayerProfileModal(state, playerId);
+}
+
+function resetPlayerForm() {
+  document.getElementById("edit-player-id").value = "";
+  document.getElementById("input-player-alias").value = "";
+  document.getElementById("input-player-fullname").value = "";
+  document.getElementById("input-player-hand").value = "Diestro";
+  document.getElementById("input-player-attr1").value = "";
+  document.getElementById("input-player-attr2").value = "";
+  document.getElementById("input-player-desc").value = "";
+  document.getElementById("btn-submit-player").textContent = "Añadir jugador";
+  document.getElementById("btn-cancel-edit-player").classList.add("hidden");
+}
+
+function startEditPlayer(id) {
+  const player = getPlayerById(state, id);
+  if (!player) return;
+
+  const attrs = Array.isArray(player.attributes) ? player.attributes : [];
+  document.getElementById("edit-player-id").value = player.id;
+  document.getElementById("input-player-alias").value = player.name || "";
+  document.getElementById("input-player-fullname").value = player.fullName || "";
+  document.getElementById("input-player-hand").value = player.hand || "Diestro";
+  document.getElementById("input-player-attr1").value = attrs[0] || "";
+  document.getElementById("input-player-attr2").value = attrs[1] || "";
+  document.getElementById("input-player-desc").value = player.description || "";
+  document.getElementById("btn-submit-player").textContent = "Guardar cambios";
+  document.getElementById("btn-cancel-edit-player").classList.remove("hidden");
+  document.getElementById("input-player-alias").focus();
+}
+
 function deletePlayer(id) {
   state.players = state.players.filter(p => p.id !== id);
+  if (document.getElementById("edit-player-id").value === id) {
+    resetPlayerForm();
+  }
   syncAndSave();
 }
 
@@ -92,10 +128,21 @@ function bindEvents() {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  // Cerrar modal de ficha de jugador
+  document.getElementById("btn-profile-close").addEventListener("click", () => {
+    document.getElementById("modal-player-profile").classList.add("hidden");
+  });
+  document.getElementById("modal-player-profile").addEventListener("click", e => {
+    if (e.target.id === "modal-player-profile") {
+      document.getElementById("modal-player-profile").classList.add("hidden");
+    }
+  });
+
   // Botón Admin
   document.getElementById("btn-admin-toggle").addEventListener("click", () => {
     if (isAdmin) {
       isAdmin = false;
+      resetPlayerForm();
       switchTab("standings");
       renderAll();
     } else {
@@ -121,22 +168,99 @@ function bindEvents() {
     }
   });
 
-  // Añadir jugador
+  // Añadir o editar jugador con ficha completa
   document.getElementById("form-add-player").addEventListener("submit", e => {
     e.preventDefault();
-    const input = document.getElementById("input-player-name");
-    const name = input.value.trim();
-    if (!name) return;
-    state.players.push({ id: "p-" + Date.now(), name });
-    input.value = "";
+    const editId = document.getElementById("edit-player-id").value;
+    const alias = document.getElementById("input-player-alias").value.trim();
+    if (!alias) return;
+
+    const fullName = document.getElementById("input-player-fullname").value.trim();
+    const hand = document.getElementById("input-player-hand").value;
+    const attr1 = document.getElementById("input-player-attr1").value.trim();
+    const attr2 = document.getElementById("input-player-attr2").value.trim();
+    const description = document.getElementById("input-player-desc").value.trim();
+    const attributes = [attr1, attr2].filter(Boolean);
+
+    if (editId) {
+      const existing = getPlayerById(state, editId);
+      if (existing) {
+        existing.name = alias;
+        existing.fullName = fullName;
+        existing.hand = hand;
+        existing.attributes = attributes;
+        existing.description = description;
+      }
+    } else {
+      state.players.push({
+        id: "p-" + Date.now(),
+        name: alias,
+        fullName,
+        hand,
+        attributes,
+        description
+      });
+    }
+
+    resetPlayerForm();
     syncAndSave();
   });
 
-  // Cargar ejemplo
+  document.getElementById("btn-cancel-edit-player").addEventListener("click", resetPlayerForm);
+
+  // Cargar ejemplo con fichas completas
   document.getElementById("btn-load-sample").addEventListener("click", () => {
-    state.players = ["Carlos", "Lucía", "Marta", "Diego", "Álvaro", "Sofía"].map((name, i) => ({
-      id: `p-sample-${i}`, name
-    }));
+    state.players = [
+      {
+        id: "p-sample-0",
+        name: "El Muro",
+        fullName: "Carlos García López",
+        hand: "Diestro",
+        attributes: ["Defensa sólida", "Gran resto"],
+        description: "No da una bola por perdida y alarga los puntos hasta que desespera al rival."
+      },
+      {
+        id: "p-sample-1",
+        name: "La Zurda",
+        fullName: "Lucía Fernández Ruiz",
+        hand: "Zurdo",
+        attributes: ["Saque liftado", "Derecha profunda"],
+        description: "Abre ángulos imposibles con su efecto de zurda."
+      },
+      {
+        id: "p-sample-2",
+        name: "Martita",
+        fullName: "Marta Sánchez Pérez",
+        hand: "Diestro",
+        attributes: ["Volea fina", "Cabeza fría"],
+        description: "Sube a la red en cuanto ve una bola corta."
+      },
+      {
+        id: "p-sample-3",
+        name: "Cañonero",
+        fullName: "Diego Romero Díaz",
+        hand: "Diestro",
+        attributes: ["Saque potente", "Primer golpe"],
+        description: "Busca el winner en los dos primeros golpes de cada punto."
+      },
+      {
+        id: "p-sample-4",
+        name: "Maestro",
+        fullName: "Álvaro Torres Gil",
+        hand: "Diestro",
+        attributes: ["Dejadas", "Lectura táctica"],
+        description: "Cambia el ritmo con cortados y globos cuando menos lo esperas."
+      },
+      {
+        id: "p-sample-5",
+        name: "Rayo",
+        fullName: "Sofía Navarro Mora",
+        hand: "Ambidiestro",
+        attributes: ["Velocidad", "Revés a dos manos"],
+        description: "Llega a todas y contraataca con mucha agresividad."
+      }
+    ];
+    resetPlayerForm();
     syncAndSave();
   });
 
@@ -245,6 +369,7 @@ function bindEvents() {
   document.getElementById("btn-reset-all").addEventListener("click", () => {
     if (!confirm("¿Seguro que quieres borrar todos los datos?")) return;
     state = createDefaultState();
+    resetPlayerForm();
     syncAndSave();
   });
 }

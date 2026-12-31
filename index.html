@@ -42,6 +42,7 @@
           </div>
           <button id="btn-copy-wa" class="btn btn-primary">📋 Copiar para WhatsApp</button>
         </div>
+        <p class="muted tip-text">Pulsa sobre el nombre de un jugador para ver su ficha.</p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -95,10 +96,46 @@
           <h2>Gestión de Jugadores</h2>
           <button id="btn-load-sample" class="btn btn-outline">Cargar ejemplo (6)</button>
         </div>
-        <form id="form-add-player" class="inline-form">
-          <input type="text" id="input-player-name" placeholder="Nombre del jugador..." required />
-          <button type="submit" class="btn btn-primary">Añadir</button>
+
+        <form id="form-add-player" class="player-form">
+          <input type="hidden" id="edit-player-id" value="" />
+          <div class="player-form-grid">
+            <label>
+              Alias / Nombre en pista *
+              <input type="text" id="input-player-alias" placeholder="Ej: El Muro" required maxlength="24" />
+            </label>
+            <label>
+              Nombre completo
+              <input type="text" id="input-player-fullname" placeholder="Ej: Carlos García López" maxlength="48" />
+            </label>
+            <label>
+              Mano buena
+              <select id="input-player-hand">
+                <option value="Diestro">Diestro</option>
+                <option value="Zurdo">Zurdo</option>
+                <option value="Ambidiestro">Ambidiestro</option>
+              </select>
+            </label>
+            <label>
+              Atributo destacable 1
+              <input type="text" id="input-player-attr1" placeholder="Ej: Saque potente" maxlength="24" />
+            </label>
+            <label>
+              Atributo destacable 2
+              <input type="text" id="input-player-attr2" placeholder="Ej: Gran resto" maxlength="24" />
+            </label>
+            <label class="full-span">
+              Descripción / estilo de juego
+              <textarea id="input-player-desc" rows="2" placeholder="Ej: No da una bola por perdida y sube bien a la red." maxlength="180"></textarea>
+            </label>
+          </div>
+          <div class="player-form-actions">
+            <button type="button" id="btn-cancel-edit-player" class="btn btn-outline hidden">Cancelar edición</button>
+            <button type="submit" id="btn-submit-player" class="btn btn-primary">Añadir jugador</button>
+          </div>
         </form>
+
+        <hr class="divider" />
         <ul id="players-list" class="players-list"></ul>
       </div>
     </section>
@@ -140,6 +177,46 @@
       </div>
     </section>
   </main>
+
+  <!-- Modal: Ficha de Jugador -->
+  <div id="modal-player-profile" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-alias">
+    <div class="modal-content profile-card elevation-2">
+      <div class="profile-header">
+        <div id="profile-avatar" class="profile-avatar" aria-hidden="true">C</div>
+        <div class="profile-titles">
+          <h3 id="profile-alias">Alias</h3>
+          <p id="profile-fullname" class="profile-fullname">Nombre completo</p>
+        </div>
+      </div>
+
+      <p id="profile-desc" class="profile-desc">Sin descripción.</p>
+
+      <div class="profile-meta-grid">
+        <div class="profile-meta-box">
+          <span class="profile-meta-label">Mano buena</span>
+          <strong id="profile-hand">Diestro</strong>
+        </div>
+        <div class="profile-meta-box">
+          <span class="profile-meta-label">Balance</span>
+          <strong id="profile-record">0G - 0P (0 pts)</strong>
+        </div>
+      </div>
+
+      <div class="profile-section">
+        <span class="profile-meta-label">Atributos destacables</span>
+        <div id="profile-attrs" class="profile-attrs"></div>
+      </div>
+
+      <div class="profile-section">
+        <span class="profile-meta-label">Racha (últimos 5 partidos)</span>
+        <div id="profile-streak" class="profile-streak"></div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btn-profile-close">Cerrar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Modal: PIN de Administrador -->
   <div id="modal-pin" class="modal hidden">
